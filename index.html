@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Routine Ménage</title>
+
+    <!-- Configuration Web App / PWA pour iPhone (iOS) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Routine Ménage">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#7a61c3">
+
+    <!-- Icône pour l'écran d'accueil iPhone & navigateur -->
+    <link rel="apple-touch-icon" href="https://img.icons8.com/color/192/cleaning-services.png">
+    <link rel="icon" type="image/png" href="https://img.icons8.com/color/192/cleaning-services.png">
+
+    <!-- Manifeste PWA léger intégré en ligne -->
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Routine Ménage Pro","short_name":"Routine Ménage","start_url":".","display":"standalone","background_color":"#F8F9FA","theme_color":"#7a61c3","icons":[{"src":"https://img.icons8.com/color/192/cleaning-services.png","sizes":"192x192","type":"image/png"}]}'>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts : Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        lavender: {
+                            50: '#f7f6fc',
+                            100: '#ede9f8',
+                            200: '#ded5f3',
+                            500: '#8c76cf',
+                            600: '#7a61c3',
+                            700: '#674fb1'
+                        },
+                        sage: {
+                            50: '#f3f7f4',
+                            100: '#e3ece4',
+                            200: '#cbdccf',
+                            500: '#5e946a',
+                            600: '#4e7f59',
+                            700: '#3e6547'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8F9FA;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Gestion des zones sûres iPhone (Dynamic Island / barre du bas) */
+        .safe-top {
+            padding-top: calc(env(safe-area-inset-top, 12px) + 1.25rem);
+        }
+        .safe-bottom {
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+        }
+        .main-bottom-space {
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6rem);
+        }
+
+        /* Animations des cases à cocher */
+        .task-checkbox:checked + label .checkmark-box {
+            background-color: #5e946a;
+            border-color: #5e946a;
+        }
+        .task-checkbox:checked + label .checkmark-icon {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .task-checkbox:checked + label .task-text {
+            color: #94A3B8;
+            text-decoration: line-through;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 main-bottom-space">
+
+    <!-- En-tête adaptée à l'iPhone -->
+    <header class="bg-gradient-to-r from-lavender-600 via-lavender-500 to-indigo-500 text-white safe-top pb-14 px-4 sm:px-8 shadow-md relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-44 h-44 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+        <div class="absolute -left-10 bottom-0 w-36 h-36 bg-emerald-400/15 rounded-full blur-lg pointer-events-none"></div>
+
+        <div class="max-w-3xl mx-auto relative z-10">
+            <!-- Barre supérieure discrète -->
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-[11px] font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                    <span id="saveStatusLabel">Sauvegarde locale active</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- Caché automatiquement une fois installé sur l'écran d'accueil iPhone -->
+                    <button id="installBtnHeader" onclick="openModal('installModal')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-lavender-700 rounded-full text-xs font-bold shadow-sm active:scale-95 transition">
+                        <i class="fa-brands fa-apple"></i> Installer
+                    </button>
+                    <button onclick="openModal('settingsModal')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition" aria-label="Sauvegarde et réglages">
+                        <i class="fa-solid fa-sliders text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="text-center">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-1.5 uppercase drop-shadow-sm">
+                    Routine Ménage Pro
+                </h1>
+                <p class="text-lavender-100 text-xs sm:text-sm font-medium max-w-md mx-auto">
+                    10–15 min par jour, sans stress. Tout est mémorisé sur votre téléphone.
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteneur Principal -->
+    <main class="max-w-3xl mx-auto px-4 -mt-8 relative z-20">
+
+        <!-- Carte de Progression Globale -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-lg shadow-slate-200/60 border border-slate-100 mb-5">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <div>
+                    <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-lavender-600"></i> Progression
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5" id="progressSummary">Calcul en cours...</p>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span id="progressPercentage" class="text-xl sm:text-2xl font-black text-sage-600">0%</span>
+                    <button onclick="requestResetCurrentTab()" id="resetTabBtn" class="text-xs bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 px-3 py-2 rounded-xl font-semibold transition flex items-center gap-1.5 active:scale-95" title="Réinitialiser cet onglet">
+                        <i class="fa-solid fa-rotate-left text-[11px]"></i>
+                        <span class="hidden sm:inline">Réinitialiser</span>
+                    </button>
+                </div>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden p-0.5 border border-slate-200/60">
+                <div id="mainProgressBar" class="h-full bg-gradient-to-r from-sage-500 to-emerald-400 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Vue : TOUS LES JOURS -->
+        <section id="view-daily" class="space-y-4 tab-content">
+            <div class="flex items-center justify-between px-1">
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="fa-solid fa-sun text-amber-500"></i> Tous les jours
+                </div>
+                <div class="text-xs font-bold px-2.5 py-1 bg-sage-100 text-sage-700 rounded-full" id="dailyCounter">
+                    0/15 fait
+                </div>
+            </div>
+            <div class="space-y-3.5" id="dailyContainer"></div>
+        </section>
+
+        <!-- Vue : CHAQUE SEMAINE -->
+        <section id="view-weekly" class="space-y-4 tab-content hidden">
+            <div class="flex items-center justify-between px-1">
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="fa-solid fa-calendar-week text-purple-600"></i> 1 pièce par jour
+                </div>
+                <div class="text-xs font-bold px-2.5 py-1 bg-purple-100 text-purple-700 rounded-full" id="weeklyCounter">
+                    0/15 fait
+                </div>
+            </div>
+            <div class="space-y-3.5" id="weeklyContainer"></div>
+        </section>
+
+        <!-- Vue : CHAQUE MOIS -->
+        <section id="view-monthly" class="space-y-4 tab-content hidden">
+            <div class="flex items-center justify-between px-1">
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <i class="fa-solid fa-broom text-indigo-600"></i> En profondeur (1 pièce / sem.)
+                </div>
+                <div class="text-xs font-bold px-2.5 py-1 bg-indigo-100 text-indigo-700 rounded-full" id="monthlyCounter">
+                    0/15 fait
+                </div>
+            </div>
+            <div class="space-y-3.5" id="monthlyContainer"></div>
+        </section>
+
+    </main>
+
+    <!-- Barre de navigation inférieure (style app iOS native) -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-lg border-t border-slate-200/80 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] z-40 safe-bottom">
+        <div class="max-w-3xl mx-auto grid grid-cols-3 px-2 pt-2">
+            <button onclick="switchTab('daily')" id="tabBtn-daily" class="tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all active:scale-95">
+                <div class="tab-icon w-10 h-7 rounded-full flex items-center justify-center text-sm transition-colors">
+                    <i class="fa-solid fa-check-double"></i>
+                </div>
+                <span class="text-[11px] font-bold">Chaque jour</span>
+            </button>
+
+            <button onclick="switchTab('weekly')" id="tabBtn-weekly" class="tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all active:scale-95">
+                <div class="tab-icon w-10 h-7 rounded-full flex items-center justify-center text-sm transition-colors">
+                    <i class="fa-solid fa-calendar-day"></i>
+                </div>
+                <span class="text-[11px] font-bold">Semaine</span>
+            </button>
+
+            <button onclick="switchTab('monthly')" id="tabBtn-monthly" class="tab-btn flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-all active:scale-95">
+                <div class="tab-icon w-10 h-7 rounded-full flex items-center justify-center text-sm transition-colors">
+                    <i class="fa-regular fa-calendar"></i>
+                </div>
+                <span class="text-[11px] font-bold">Mois</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Notification Toast -->
+    <div id="toastMessage" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-2xl opacity-0 translate-y-3 pointer-events-none transition-all duration-300 flex items-center gap-2 z-50 whitespace-nowrap">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastText">Enregistré</span>
+    </div>
+
+    <!-- Modale : Guide d'installation iPhone -->
+    <div id="installModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-lavender-100 text-lavender-700 flex items-center justify-center text-lg">
+                        <i class="fa-brands fa-apple"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base">Installer sur iPhone</h3>
+                        <p class="text-xs text-slate-500">En 3 secondes depuis Safari</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('installModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-2.5 text-xs sm:text-sm text-slate-700">
+                <div class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-lavender-600 text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                    <p>Ouvrez cette page dans <strong>Safari</strong> sur votre iPhone.</p>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-lavender-600 text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                    <p>Appuyez sur le bouton <strong>Partager</strong> (<i class="fa-solid fa-arrow-up-from-bracket text-sky-600"></i>) en bas de l'écran.</p>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-lavender-600 text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                    <p>Choisissez <strong>« Sur l'écran d'accueil »</strong> (<i class="fa-regular fa-square-plus"></i>) puis <strong>Ajouter</strong>.</p>
+                </div>
+            </div>
+
+            <p class="text-[11px] text-slate-500 text-center">
+                Une fois ajoutée, l'application s'ouvrira en plein écran et gardera vos tâches en mémoire localement.
+            </p>
+
+            <button onclick="closeModal('installModal')" class="w-full py-3 bg-lavender-600 hover:bg-lavender-700 text-white font-bold rounded-xl text-sm transition">
+                C'est compris
+            </button>
+        </div>
+    </div>
+
+    <!-- Modale : Sauvegarde locale & Options -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-base">
+                        <i class="fa-solid fa-hard-drive"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base">Sauvegarde locale</h3>
+                        <p class="text-xs text-slate-500" id="lastSavedInfo">Stockée sur cet appareil</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Option : Réinitialisation automatique chaque matin -->
+            <div class="flex items-center justify-between gap-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
+                <div>
+                    <div class="text-sm font-bold text-slate-800">Remise à zéro chaque matin</div>
+                    <p class="text-xs text-slate-500">Décoche automatiquement « Chaque jour » à minuit</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                    <input type="checkbox" id="autoResetToggle" class="sr-only peer" onchange="toggleAutoReset()">
+                    <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-sage-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                </label>
+            </div>
+
+            <!-- Export / Import ultra-léger -->
+            <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 space-y-2.5">
+                <div class="text-xs font-bold text-slate-700 uppercase tracking-wider">Copie de secours (optionnel)</div>
+                <p class="text-xs text-slate-500">Utile uniquement si vous changez de téléphone.</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="copyBackupCode()" class="py-2.5 px-3 bg-white border border-slate-200 hover:border-lavender-400 text-slate-700 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-regular fa-copy text-lavender-600"></i> Copier l'état
+                    </button>
+                    <button onclick="toggleRestoreBox()" class="py-2.5 px-3 bg-white border border-slate-200 hover:border-sage-400 text-slate-700 font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-upload text-sage-600"></i> Restaurer
+                    </button>
+                </div>
+                <div id="restoreBox" class="hidden pt-2 space-y-2">
+                    <textarea id="restoreInput" rows="2" placeholder="Collez votre code de sauvegarde ici..." class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-lavender-500"></textarea>
+                    <button onclick="applyBackupCode()" class="w-full py-2 bg-sage-600 text-white font-bold rounded-xl text-xs">
+                        Appliquer la sauvegarde
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="closeModal('settingsModal')" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition">
+                Fermer
+            </button>
+        </div>
+    </div>
+
+    <!-- Modale de confirmation de réinitialisation (sans confirm() natif) -->
+    <div id="resetConfirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-xl mx-auto">
+                <i class="fa-solid fa-rotate-left"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-800 text-base">Tout décocher ?</h3>
+                <p class="text-xs text-slate-500 mt-1" id="resetConfirmText">Les tâches de cet onglet seront remises à zéro.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeModal('resetConfirmModal')" class="py-2.5 bg-slate-100 text-slate-700 font-semibold rounded-xl text-xs">
+                    Annuler
+                </button>
+                <button onclick="confirmResetCurrentTab()" class="py-2.5 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-xl text-xs">
+                    Réinitialiser
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script principal de la Web App -->
+    <script>
+        // --- Données des routines ---
+        const TASKS_DATA = {
+            daily: [
+                { room: 'cuisine', title: 'Cuisine', icon: 'fa-utensils', bg: 'bg-amber-50', text: 'text-amber-600', items: [
+                    { id: 'd_c_1', label: 'Faire la vaisselle' },
+                    { id: 'd_c_2', label: 'Essuyer table et plans de travail' },
+                    { id: 'd_c_3', label: 'Essuyer l’évier' },
+                    { id: 'd_c_4', label: 'Balayer le sol' },
+                    { id: 'd_c_5', label: 'Sortir la poubelle' }
+                ]},
+                { room: 'sdb', title: 'Salle de bain', icon: 'fa-bath', bg: 'bg-sky-50', text: 'text-sky-600', items: [
+                    { id: 'd_sb_1', label: 'Nettoyer le miroir' },
+                    { id: 'd_sb_2', label: 'Essuyer lavabo' },
+                    { id: 'd_sb_3', label: 'Nettoyer les WC' }
+                ]},
+                { room: 'chambres', title: 'Chambres', icon: 'fa-bed', bg: 'bg-indigo-50', text: 'text-indigo-600', items: [
+                    { id: 'd_ch_1', label: 'Faire le lit' },
+                    { id: 'd_ch_2', label: 'Ranger les vêtements' }
+                ]},
+                { room: 'salon', title: 'Salon', icon: 'fa-couch', bg: 'bg-rose-50', text: 'text-rose-600', items: [
+                    { id: 'd_sa_1', label: 'Ranger' },
+                    { id: 'd_sa_2', label: 'Remettre les coussins' }
+                ]},
+                { room: 'entree', title: 'Buanderie / Entrée', icon: 'fa-door-open', bg: 'bg-teal-50', text: 'text-teal-600', items: [
+                    { id: 'd_en_1', label: 'Lancer une lessive' },
+                    { id: 'd_en_2', label: 'Balayer' },
+                    { id: 'd_en_3', label: 'Ranger l’entrée' }
+                ]}
+            ],
+            weekly: [
+                { day: 'Jeudi', room: 'Cuisine', badge: 'Jour 1', icon: 'fa-kitchen-set', items: [
+                    { id: 'w_1', label: 'Nettoyer le frigo' },
+                    { id: 'w_2', label: 'Jeter les aliments périmés' },
+                    { id: 'w_3', label: 'Faire briller l’évier' },
+                    { id: 'w_4', label: 'Passer la serpillière' }
+                ]},
+                { day: 'Vendredi', room: 'Salle de bain', badge: 'Jour 2', icon: 'fa-shower', items: [
+                    { id: 'w_5', label: 'Laver le sol' },
+                    { id: 'w_6', label: 'Nettoyer douche / baignoire' },
+                    { id: 'w_7', label: 'Vider et désinfecter la poubelle' }
+                ]},
+                { day: 'Samedi', room: 'Chambres', badge: 'Jour 3', icon: 'fa-bed', items: [
+                    { id: 'w_8', label: 'Changer les draps' },
+                    { id: 'w_9', label: 'Faire la poussière' },
+                    { id: 'w_10', label: 'Aspirer' }
+                ]},
+                { day: 'Dimanche', room: 'Salon', badge: 'Jour 4', icon: 'fa-couch', items: [
+                    { id: 'w_11', label: 'Faire la poussière minutieusement' },
+                    { id: 'w_12', label: 'Classer les papiers et courriers' },
+                    { id: 'w_13', label: 'Aspirer les tapis et sol' }
+                ]},
+                { day: 'Lundi', room: 'Buanderie / Entrée', badge: 'Jour 5', icon: 'fa-shirt', items: [
+                    { id: 'w_14', label: 'Laver serviettes et draps' },
+                    { id: 'w_15', label: 'Nettoyer machine à laver' }
+                ]}
+            ],
+            monthly: [
+                { period: 'Semaine 1', room: 'Cuisine', icon: 'fa-utensils', items: [
+                    { id: 'm_1', label: 'Laver les fenêtres' },
+                    { id: 'm_2', label: 'Nettoyer le four et la hotte' },
+                    { id: 'm_3', label: 'Laver et désinfecter la grande poubelle' }
+                ]},
+                { period: 'Semaine 2', room: 'Salle de bain', icon: 'fa-bath', items: [
+                    { id: 'm_4', label: 'Détartrer le pommeau de douche' },
+                    { id: 'm_5', label: 'Laver les tapis de bain' },
+                    { id: 'm_6', label: 'Laver la poubelle de salle de bain' }
+                ]},
+                { period: 'Semaine 3', room: 'Chambres', icon: 'fa-boxes-packing', items: [
+                    { id: 'm_7', label: 'Trier et ranger les tiroirs' },
+                    { id: 'm_8', label: 'Laver les fenêtres' },
+                    { id: 'm_9', label: 'Aspirer les coins et sous les meubles' }
+                ]},
+                { period: 'Semaine 4', room: 'Salon & Buanderie', icon: 'fa-spray-can-sparkles', items: [
+                    { id: 'm_10', label: 'Salon : Nettoyer les miroirs' },
+                    { id: 'm_11', label: 'Salon : Laver les fenêtres' },
+                    { id: 'm_12', label: 'Salon : Aspirer le canapé en profondeur' },
+                    { id: 'm_13', label: 'Buanderie : Nettoyer la machine en profondeur' },
+                    { id: 'm_14', label: 'Buanderie / Entrée : Laver les fenêtres' },
+                    { id: 'm_15', label: 'Entrée : Nettoyer et désinfecter les poignées' }
+                ]}
+            ]
+        };
+
+        const STORAGE_KEY = 'routine_menage_pro_v2';
+        const LEGACY_KEY = 'routine_menage_pro_v1';
+
+        // État local de l'application
+        let state = {
+            currentTab: 'daily',
+            completed: {},
+            autoResetDaily: true,
+            lastDailyDate: getTodayKey(),
+            lastSavedAt: null
+        };
+
+        // Retourne la date du jour au format YYYY-MM-DD (heure locale)
+        function getTodayKey() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // Chargement depuis localStorage + migration v1 -> v2 + remise à zéro matinale
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.completed = parsed.completed || {};
+                    state.autoResetDaily = parsed.autoResetDaily !== undefined ? parsed.autoResetDaily : true;
+                    state.lastDailyDate = parsed.lastDailyDate || getTodayKey();
+                    state.lastSavedAt = parsed.lastSavedAt || null;
+                } else {
+                    // Récupération douce d'une éventuelle sauvegarde v1
+                    const legacy = localStorage.getItem(LEGACY_KEY);
+                    if (legacy) {
+                        state.completed = JSON.parse(legacy) || {};
+                    }
+                }
+
+                // Remise à zéro automatique de la routine quotidienne si un nouveau jour a commencé
+                const today = getTodayKey();
+                if (state.autoResetDaily && state.lastDailyDate !== today) {
+                    TASKS_DATA.daily.forEach(group => {
+                        group.items.forEach(item => {
+                            state.completed[item.id] = false;
+                        });
+                    });
+                    state.lastDailyDate = today;
+                    saveState(false);
+                }
+            } catch (e) {
+                console.error("Lecture locale impossible :", e);
+            }
+        }
+
+        // Sauvegarde instantanée dans la mémoire locale de l'iPhone
+        function saveState(updateTimestamp = true) {
+            try {
+                if (updateTimestamp) {
+                    state.lastSavedAt = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                }
+                const payload = {
+                    completed: state.completed,
+                    autoResetDaily: state.autoResetDaily,
+                    lastDailyDate: state.lastDailyDate,
+                    lastSavedAt: state.lastSavedAt
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                updateSaveLabel();
+            } catch (e) {
+                console.error("Sauvegarde locale impossible :", e);
+            }
+        }
+
+        function updateSaveLabel() {
+            const label = document.getElementById('lastSavedInfo');
+            if (label && state.lastSavedAt) {
+                label.textContent = `Dernière sauvegarde à ${state.lastSavedAt}`;
+            }
+        }
+
+        // Template HTML d'une tâche (zone tactile généreuse pour mobile)
+        function createTaskHTML(item) {
+            const isChecked = !!state.completed[item.id];
+            return `
+                <div class="flex items-center group">
+                    <input type="checkbox" id="${item.id}" class="task-checkbox hidden" ${isChecked ? 'checked' : ''} onchange="toggleTask('${item.id}')">
+                    <label for="${item.id}" class="flex items-center gap-3.5 w-full py-1.5 cursor-pointer select-none">
+                        <div class="checkmark-box w-6 h-6 rounded-lg border-2 border-slate-300 flex items-center justify-center transition-all bg-white group-hover:border-sage-500 shadow-sm flex-shrink-0">
+                            <i class="fa-solid fa-check text-white text-xs checkmark-icon opacity-0 transform scale-50 transition-all duration-200"></i>
+                        </div>
+                        <span class="task-text text-sm font-medium text-slate-700 transition duration-150 leading-snug">${item.label}</span>
+                    </label>
+                </div>
+            `;
+        }
+
+        // Rendu des 3 vues
+        function renderDailyView() {
+            const container = document.getElementById('dailyContainer');
+            if (!container) return;
+
+            container.innerHTML = TASKS_DATA.daily.map(group => {
+                const total = group.items.length;
+                const done = group.items.filter(it => state.completed[it.id]).length;
+                return `
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                        <div class="flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl ${group.bg} ${group.text} flex items-center justify-center text-base">
+                                    <i class="fa-solid ${group.icon}"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-800 text-base">${group.title}</h3>
+                            </div>
+                            <span id="pill-daily-${group.room}" class="text-xs font-bold px-2.5 py-0.5 rounded-full ${done === total ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                                ${done}/${total}
+                            </span>
+                        </div>
+                        <div class="divide-y divide-slate-50">
+                            ${group.items.map(task => createTaskHTML(task)).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderWeeklyView() {
+            const container = document.getElementById('weeklyContainer');
+            if (!container) return;
+
+            container.innerHTML = TASKS_DATA.weekly.map(dayGroup => {
+                const total = dayGroup.items.length;
+                const done = dayGroup.items.filter(it => state.completed[it.id]).length;
+                return `
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                        <div class="flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-sm">
+                                    <i class="fa-solid ${dayGroup.icon}"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <h3 class="font-bold text-slate-800 text-base">${dayGroup.day}</h3>
+                                        <span class="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">${dayGroup.badge}</span>
+                                    </div>
+                                    <p class="text-xs text-purple-700 font-medium">${dayGroup.room}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${done === total ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                                ${done}/${total}
+                            </span>
+                        </div>
+                        <div class="divide-y divide-slate-50">
+                            ${dayGroup.items.map(task => createTaskHTML(task)).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMonthlyView() {
+            const container = document.getElementById('monthlyContainer');
+            if (!container) return;
+
+            container.innerHTML = TASKS_DATA.monthly.map(monthGroup => {
+                const total = monthGroup.items.length;
+                const done = monthGroup.items.filter(it => state.completed[it.id]).length;
+                return `
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+                        <div class="flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">
+                                    <i class="fa-solid ${monthGroup.icon}"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-base">${monthGroup.period}</h3>
+                                    <p class="text-xs text-indigo-600 font-medium">${monthGroup.room}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${done === total ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                                ${done}/${total}
+                            </span>
+                        </div>
+                        <div class="divide-y divide-slate-50">
+                            ${monthGroup.items.map(task => createTaskHTML(task)).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Cocher / décocher une tâche
+        function toggleTask(id) {
+            state.completed[id] = !state.completed[id];
+            state.lastDailyDate = getTodayKey();
+            saveState();
+
+            // Mettre à jour les compteurs de cartes pour l'onglet actif
+            if (state.currentTab === 'weekly') renderWeeklyView();
+            if (state.currentTab === 'monthly') renderMonthlyView();
+            updateAllStats();
+
+            if (state.completed[id]) {
+                showToast("Sauvegardé ✨");
+                checkCategoryCompletion();
+            }
+        }
+
+        // Mise à jour de toutes les statistiques
+        function updateAllStats() {
+            let dailyTotal = 0, dailyDone = 0;
+            TASKS_DATA.daily.forEach(group => {
+                let gDone = 0;
+                group.items.forEach(it => {
+                    dailyTotal++;
+                    if (state.completed[it.id]) { dailyDone++; gDone++; }
+                });
+                const pill = document.getElementById(`pill-daily-${group.room}`);
+                if (pill) {
+                    pill.textContent = `${gDone}/${group.items.length}`;
+                    pill.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${gDone === group.items.length ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`;
+                }
+            });
+            document.getElementById('dailyCounter').textContent = `${dailyDone}/${dailyTotal} fait`;
+
+            let weeklyTotal = 0, weeklyDone = 0;
+            TASKS_DATA.weekly.forEach(g => g.items.forEach(it => {
+                weeklyTotal++;
+                if (state.completed[it.id]) weeklyDone++;
+            }));
+            document.getElementById('weeklyCounter').textContent = `${weeklyDone}/${weeklyTotal} fait`;
+
+            let monthlyTotal = 0, monthlyDone = 0;
+            TASKS_DATA.monthly.forEach(g => g.items.forEach(it => {
+                monthlyTotal++;
+                if (state.completed[it.id]) monthlyDone++;
+            }));
+            document.getElementById('monthlyCounter').textContent = `${monthlyDone}/${monthlyTotal} fait`;
+
+            // Progression de l'onglet actif (plus motivant au quotidien)
+            let activeDone = dailyDone, activeTotal = dailyTotal, activeLabel = "aujourd'hui";
+            if (state.currentTab === 'weekly') {
+                activeDone = weeklyDone; activeTotal = weeklyTotal; activeLabel = "cette semaine";
+            } else if (state.currentTab === 'monthly') {
+                activeDone = monthlyDone; activeTotal = monthlyTotal; activeLabel = "ce mois-ci";
+            }
+
+            const pct = activeTotal > 0 ? Math.round((activeDone / activeTotal) * 100) : 0;
+            document.getElementById('mainProgressBar').style.width = `${pct}%`;
+            document.getElementById('progressPercentage').textContent = `${pct}%`;
+            document.getElementById('progressSummary').textContent = `${activeDone} / ${activeTotal} tâche(s) faite(s) ${activeLabel}`;
+        }
+
+        // Confettis quand tout un onglet est terminé
+        function checkCategoryCompletion() {
+            const list = TASKS_DATA[state.currentTab];
+            const total = list.reduce((sum, g) => sum + g.items.length, 0);
+            const done = list.reduce((sum, g) => sum + g.items.filter(i => state.completed[i.id]).length, 0);
+
+            if (total > 0 && done === total && typeof confetti === 'function') {
+                confetti({ particleCount: 75, spread: 60, origin: { y: 0.75 } });
+                showToast("Bravo ! Tout est fait ! 🎉");
+            }
+        }
+
+        // Changement d'onglet dans la barre du bas
+        function switchTab(tabKey) {
+            state.currentTab = tabKey;
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabKey}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-lavender-700');
+                btn.classList.add('text-slate-400');
+                const iconWrap = btn.querySelector('.tab-icon');
+                iconWrap.classList.remove('bg-lavender-100', 'text-lavender-700');
+            });
+
+            const activeBtn = document.getElementById(`tabBtn-${tabKey}`);
+            if (activeBtn) {
+                activeBtn.classList.add('text-lavender-700');
+                activeBtn.classList.remove('text-slate-400');
+                activeBtn.querySelector('.tab-icon').classList.add('bg-lavender-100', 'text-lavender-700');
+            }
+
+            if (tabKey === 'daily') renderDailyView();
+            if (tabKey === 'weekly') renderWeeklyView();
+            if (tabKey === 'monthly') renderMonthlyView();
+            updateAllStats();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Réinitialisation avec modale de confirmation
+        function requestResetCurrentTab() {
+            const names = { daily: 'Chaque jour', weekly: 'Semaine', monthly: 'Mois' };
+            document.getElementById('resetConfirmText').textContent =
+                `Toutes les cases de l'onglet « ${names[state.currentTab]} » seront décochées.`;
+            openModal('resetConfirmModal');
+        }
+
+        function confirmResetCurrentTab() {
+            TASKS_DATA[state.currentTab].forEach(g => {
+                g.items.forEach(it => {
+                    state.completed[it.id] = false;
+                });
+            });
+            saveState();
+            if (state.currentTab === 'daily') renderDailyView();
+            if (state.currentTab === 'weekly') renderWeeklyView();
+            if (state.currentTab === 'monthly') renderMonthlyView();
+            updateAllStats();
+            closeModal('resetConfirmModal');
+            showToast("Onglet réinitialisé");
+        }
+
+        // Options & Copie de secours
+        function toggleAutoReset() {
+            const toggle = document.getElementById('autoResetToggle');
+            state.autoResetDaily = toggle.checked;
+            saveState();
+            showToast(state.autoResetDaily ? "Remise à zéro matinale activée" : "Remise à zéro manuelle");
+        }
+
+        function copyBackupCode() {
+            try {
+                const code = JSON.stringify({ completed: state.completed, autoResetDaily: state.autoResetDaily });
+                const tempInput = document.createElement('textarea');
+                tempInput.value = code;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast("Code de sauvegarde copié !");
+            } catch (e) {
+                showToast("Impossible de copier le code");
+            }
+        }
+
+        function toggleRestoreBox() {
+            document.getElementById('restoreBox').classList.toggle('hidden');
+        }
+
+        function applyBackupCode() {
+            const input = document.getElementById('restoreInput').value.trim();
+            if (!input) {
+                showToast("Collez d'abord votre code");
+                return;
+            }
+            try {
+                const parsed = JSON.parse(input);
+                if (parsed && typeof parsed.completed === 'object') {
+                    state.completed = parsed.completed;
+                    if (typeof parsed.autoResetDaily === 'boolean') {
+                        state.autoResetDaily = parsed.autoResetDaily;
+                        document.getElementById('autoResetToggle').checked = state.autoResetDaily;
+                    }
+                    saveState();
+                    renderDailyView();
+                    renderWeeklyView();
+                    renderMonthlyView();
+                    updateAllStats();
+                    document.getElementById('restoreInput').value = '';
+                    document.getElementById('restoreBox').classList.add('hidden');
+                    closeModal('settingsModal');
+                    showToast("Sauvegarde restaurée ! ✅");
+                } else {
+                    showToast("Code de sauvegarde invalide");
+                }
+            } catch (e) {
+                showToast("Format de code incorrect");
+            }
+        }
+
+        // Gestion des modales
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Toast
+        let toastTimeout;
+        function showToast(text) {
+            const toast = document.getElementById('toastMessage');
+            document.getElementById('toastText').textContent = text;
+            toast.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        // Masquer le bouton "Installer" quand l'app est déjà ouverte depuis l'écran d'accueil iPhone
+        function detectStandaloneMode() {
+            const isStandalone = window.navigator.standalone === true ||
+                window.matchMedia('(display-mode: standalone)').matches;
+            if (isStandalone) {
+                const btn = document.getElementById('installBtnHeader');
+                if (btn) btn.classList.add('hidden');
+            }
+        }
+
+        // Initialisation au démarrage
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            detectStandaloneMode();
+            document.getElementById('autoResetToggle').checked = state.autoResetDaily;
+            updateSaveLabel();
+            renderDailyView();
+            renderWeeklyView();
+            renderMonthlyView();
+            switchTab('daily');
+        });
+    </script>
+</body>
+</html>
